@@ -1,0 +1,62 @@
+// File: prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum CertificateStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Institute {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  manifests Manifest[]
+  createdAt DateTime   @default(now())
+}
+
+model Manifest {
+  id           Int           @id @default(autoincrement())
+  batch        String
+  studentCount Int
+  merkleRoot   String        @unique
+  txHash       String        @unique
+  isApproved   Boolean       @default(false)
+  institute    Institute     @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+  instituteId  Int
+  certificates Certificate[]
+  createdAt    DateTime      @default(now())
+  @@index([instituteId])
+}
+
+model Certificate {
+  id         Int      @id @default(autoincrement())
+  rollNo     String   @unique
+  name       String
+  course     String
+  hash       String   @unique
+  did        String   @unique
+  txHash     String   @unique
+  manifest   Manifest @relation(fields: [manifestId], references: [id], onDelete: Cascade)
+  manifestId Int
+  createdAt  DateTime @default(now())
+  @@index([manifestId])
+}
+
+model LegacyCertificate {
+  id        Int               @id @default(autoincrement())
+  rollNo    String            @unique
+  name      String
+  institute String
+  year      String
+  status    CertificateStatus @default(PENDING)
+  txHash    String?
+  createdAt DateTime          @default(now())
+}
